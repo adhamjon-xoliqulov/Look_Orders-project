@@ -10,7 +10,6 @@ async function getFoods() {
     let res = await axios.get("https://look-1-hm89.onrender.com/foods")
     if (res.data.status == 200) {
         let foods = res.data.data
-        console.log(foods)
 
         for (const food of foods) {
             foodsSelect.innerHTML += `
@@ -29,6 +28,7 @@ async function getUsers(id) {
         if (res.data.status == 200) {
             let users = res.data.data
 
+            customersList.innerHTML = null
             for (const user of users) {
                 customersList.innerHTML += `
                 <li onclick="show_orders(${user.userId})" class="customer-item">
@@ -38,14 +38,14 @@ async function getUsers(id) {
             `
             }
         }
-    }else{
+    } else {
         let res = await axios.get("https://look-1-hm89.onrender.com/users")
-        
+
         if (res.data.status == 200) {
             let users = res.data.data
 
             for (const user of users) {
-                if(user.userId == id){
+                if (user.userId == id) {
                     return user.username
                 }
             }
@@ -65,20 +65,27 @@ userAdd.addEventListener("submit", async (e) => {
     })
 
     console.log(res)
-    if (res.data.status == 200) {
+    if (res.data.status < 300) {
         getUsers()
+        usernameInput.value = ""
+        telephoneInput.value = ""
     }
 })
 
 
 async function show_orders(id) {
+    if(window.localStorage.getItem("userId") == null){
+        window.localStorage.setItem("userId", 1)
+    }
+
+    id = (id) ? id : window.localStorage.getItem("userId")
     let res = await axios.get(`https://look-1-hm89.onrender.com/orders/${id}`)
     if (res.data.status == 200) {
         let foods = res.data.data
 
         ordersList.innerHTML = null
         for (const food of foods) {
-            console.log(food)
+
             ordersList.innerHTML += `
                 <li class="order-item">
 					<img src="https://look-1-hm89.onrender.com${food.foods[0].food_img}">
@@ -90,29 +97,30 @@ async function show_orders(id) {
             `
         }
 
-        clientId.textContent = foods[0].userId
-        userName.textContent = await getUsers(foods[0].userId)
-        window.localStorage.setItem("userId", foods[0].userId)
+        clientId.textContent = id
+        userName.textContent = await getUsers(id)
+        window.localStorage.setItem("userId", id)
     }
 }
 
 
-function addToCart(food_id) {
-    console.log(food_id)
+foodsForm.addEventListener("submit", async (e) => {
+    e.preventDefault()
+
     let newOrder = {
-        "userId" : window.localStorage.getItem("userId"),
-        "foodId" : 0,
-        "count" : foodsCount.value
+        "userId": window.localStorage.getItem("userId"),
+        "foodId": foodsSelect.value,
+        "count": foodsCount.value
     }
 
-    foodsForm.addEventListener("submit", async (e)=>{
-        e.preventDefault()
-
-        let res = await axios.post("https://look-1-hm89.onrender.com/orders", )
-    })
-}
+    let res = await axios.post("https://look-1-hm89.onrender.com/orders", newOrder)
+    if(res.data.status == 201){
+        show_orders(window.localStorage.getItem("userId"))
+    }
+})
 
 
 
 getFoods()
 getUsers()
+show_orders()
